@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>따라 읽기</title>
+<style>
+:root{--bg:#101c36;--card:#192848;--line:#31456f;--ink:#f3f5fa;--sub:#a9b6d3;--go:#ffd34d;--ok:#6fe0ae;--no:#ff9a87}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:18px/1.55 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;padding:max(18px,env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom))}
+main{max-width:720px;margin:0 auto}header{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--sub);font-size:16px}h1{font-size:22px;margin:0;color:var(--ink)}
+#card{background:var(--card);border-radius:18px;padding:28px 22px 22px;margin:18px 0}
+#en{font-size:clamp(27px,5.4vw,40px);line-height:1.5;font-weight:700;margin:0;word-break:keep-all}#en span{padding:0 1px;border-radius:6px}#en .y{color:var(--ok)}#en .n{color:var(--no);border-bottom:3px dotted var(--no)}
+#ko{color:var(--sub);font-size:19px;margin:12px 0 0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}button{font:inherit;font-weight:700;min-height:54px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:var(--ink);padding:10px 20px;cursor:pointer}button:focus-visible{outline:3px solid var(--go);outline-offset:2px}button:disabled{opacity:.45}
+#mic{background:var(--go);border-color:var(--go);color:#1a1a1a;flex:1 1 220px;font-size:20px}#mic.on{background:var(--no);border-color:var(--no)}
+#res{min-height:92px;margin-top:20px}#pct{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums}#msg{margin:2px 0 0}#heard{color:var(--sub);font-size:16px;margin:4px 0 0}
+#bar{height:10px;background:#26375e;border-radius:6px;position:relative;margin:8px 0}#fill{height:100%;width:0;border-radius:6px;background:var(--no);transition:width .3s}#mark{position:absolute;top:-4px;width:3px;height:18px;background:var(--ink)}
+#next{width:100%;margin-top:14px;display:none;border-color:var(--ok);color:var(--ok)}
+details{color:var(--sub);font-size:16px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0}dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#fill{transition:none}}
+</style></head><body><main>
+<header><h1>따라 읽기</h1><span id="cnt"></span></header>
+<section id="card"><p id="en" lang="en"></p><p id="ko"></p>
+<div class="row"><button id="say">소리 듣기</button><button id="slow">느리게 듣기</button></div>
+<div class="row"><button id="mic">따라 읽기 시작</button></div>
+<div id="res" aria-live="polite"></div><button id="next">다음 문장</button></section>
+<details id="chk" open><summary>기기 확인 (시험 중에만 보임)</summary><dl id="info"></dl></details>
+</main><script>
+const S=[['She likes apples.','그녀는 사과를 좋아한다.'],['He waters the plants every morning.','그는 아침마다 식물에 물을 준다.'],['There are three eggs under the bird.','새 아래에 알이 세 개 있다.']];
+const GOAL=80,SLOW=3,MAX=5;
+const $=i=>document.getElementById(i),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const EX={"it's":'it is',"he's":'he is',"she's":'she is',"i'm":'i am',"you're":'you are',"we're":'we are',"they're":'they are',"isn't":'is not',"aren't":'are not',"don't":'do not',"doesn't":'does not',"didn't":'did not',"can't":'can not','cannot':'can not',"won't":'will not',"i'll":'i will',"that's":'that is',"there's":'there is',"let's":'let us'};
+const NUM=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const HOM=[['two','to','too'],['four','for'],['one','won'],['eight','ate'],['there','their'],['see','sea'],['by','buy','bye'],['right','write'],['our','hour'],['son','sun'],['read','red'],['know','no'],['hear','here'],['new','knew'],['meet','meat'],['week','weak'],['eye','i'],['flower','flour'],['wear','where'],['its','it']];
+const hom={};HOM.forEach(g=>g.forEach(w=>hom[w]=g[0]));
+const norm=t=>t.toLowerCase().replace(/[’‘]/g,"'").replace(/\d+/g,d=>NUM[+d]||d).split(/\s+/).map(w=>w.replace(/^[^a-z0-9']+|[^a-z0-9']+$/g,'')).filter(Boolean).flatMap(w=>(EX[w]||w.replace(/'/g,'')).split(' ')).map(w=>hom[w]||w);
+function score(target,heard){ // 화면 낱말마다 맞음·틀림
+  const W=target.split(/\s+/),A=[],own=[];W.forEach((w,i)=>norm(w).forEach(x=>{A.push(x);own.push(i)}));const B=norm(heard),n=A.length,m=B.length,D=[...Array(n+1)].map(()=>Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)D[i][j]=A[i]===B[j]?1+D[i+1][j+1]:Math.max(D[i+1][j],D[i][j+1]);
+  const ok=Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){ok[i]=true;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
+  const w=W.map((_,k)=>own.every((o,q)=>o!==k||ok[q])),hit=ok.filter(Boolean).length;return{w,p:Math.round(100*hit/Math.max(n,m>n+1?m-1:n))}}
+let k=0,tries=0,rec=null,busy=false,log={},best=0;
+function info(){const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const v=[['목소리 알아듣기',SR?'있음':'없음'],['여는 방법',st?'홈 화면 앱':'브라우저'],['소리 읽어 주기','speechSynthesis' in window?'있음':'없음'],['마지막 상태',log.s||'아직 안 함'],['기기',navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,120)]];
+  $('info').replaceChildren(...v.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}))}
+function show(w){const p=$('en');p.replaceChildren(...S[k][0].split(' ').flatMap((x,i)=>{const s=document.createElement('span');s.textContent=x;if(w)s.className=w[i]?'y':'n';return i?[document.createTextNode(' '),s]:[s]}))}
+function open_(){tries=0;best=0;show();$('ko').textContent=S[k][1];$('cnt').textContent=(k+1)+' / '+S.length;$('res').replaceChildren();$('next').style.display='none';$('mic').textContent='따라 읽기 시작'}
+function speak(rate,then){if(!('speechSynthesis' in window)){then&&then();return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(S[k][0]);u.lang='en-US';u.rate=rate;const v=speechSynthesis.getVoices().find(v=>v.lang==='en-US'&&/Samantha|Google US|Ava|Allison/.test(v.name));if(v)u.voice=v;$('mic').disabled=true;let done=false;const f=()=>{if(done)return;done=true;setTimeout(()=>{$('mic').disabled=false;then&&then()},350)};u.onend=f;u.onerror=f;setTimeout(f,9000);speechSynthesis.speak(u)}
+const ERR={'not-allowed':'마이크를 허락해 주세요. 주소창 왼쪽 단추 → 웹 사이트 설정 → 마이크 → 허용','service-not-allowed':'아이패드 설정 → 일반 → 키보드 → 받아쓰기를 켜고, 사파리에서 열어 주세요.','no-speech':'소리가 들리지 않았어요. 조금 더 크게 읽어 볼까요?','audio-capture':'마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있는지 봐 주세요.','network':'인터넷이 끊겼어요. 연결을 확인해 주세요.'};
+function text(t){const p=document.createElement('p');p.id='msg';p.textContent=t;$('res').replaceChildren(p)}
+function stop(){busy=false;$('mic').classList.remove('on');$('mic').textContent='다시 읽기'}
+function start(){if(busy){try{rec.stop()}catch(e){}return}if(!SR){text('이 화면에서는 목소리를 알아듣지 못해요. 사파리에서 열어 주세요.');log.s='기능 없음';info();return}
+  if('speechSynthesis' in window)speechSynthesis.cancel();rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=5;let alts=[],last='',err='';busy=true;$('mic').classList.add('on');$('mic').textContent='듣고 있어요. 다 읽으면 누르기';show();text('문장을 소리 내어 읽으세요.');
+  rec.onresult=e=>{let t='';alts=[];for(let i=0;i<e.results.length;i++){t+=' '+e.results[i][0].transcript}last=t.trim();if(e.results.length===1)for(const a of e.results[0])alts.push(a.transcript);const p=$('msg');if(p)p.textContent=last};
+  rec.onerror=e=>{err=e.error};
+  rec.onend=()=>{clearTimeout(tm);stop();log.s=err?'오류 '+err:last?'알아들음':'들린 말 없음';info();if(!last){if(err!=='aborted')text(ERR[err]||ERR['no-speech']);return}judge([last,...alts])};
+  const tm=setTimeout(()=>{try{rec.stop()}catch(e){}},15000);try{rec.start()}catch(e){stop();text('다시 한 번 눌러 주세요.');log.s='시작 실패 '+e.name;info()}}
+function judge(L){const T=S[k][0];let b=null,h='';for(const t of L){const r=score(T,t);if(!b||r.p>b.p){b=r;h=t}}tries++;best=Math.max(best,b.p);show(b.w);const pass=b.p>=GOAL,skip=!pass&&tries>=MAX;
+  const f=(g,id,t)=>{const e=document.createElement(g);if(id)e.id=id;if(t!=null)e.textContent=t;return e},bar=f('div','bar'),fill=f('div','fill'),mk=f('div','mark');fill.style.width=b.p+'%';fill.style.background=pass?'var(--ok)':'var(--no)';mk.style.left=GOAL+'%';bar.append(fill,mk);
+  $('res').replaceChildren(f('div','pct',b.p+'%'),bar,f('p','msg',pass?'통과했어요. 다음 문장으로 가요.':skip?'잘 노력했어요. 이 문장은 선생님과 다시 읽어 봐요.':tries>=SLOW?'느리게 듣고, 빨간 낱말부터 읽어 봐요.':'빨간 낱말을 다시 읽어 봐요. '+GOAL+'%가 넘으면 통과예요.'),f('p','heard','들린 말: '+h));
+  if(pass||skip){$('next').style.display='block';$('next').textContent=k<S.length-1?'다음 문장':'처음부터 다시'}else if(tries===SLOW)speak(.55)}
+$('say').onclick=()=>speak(.85);$('slow').onclick=()=>speak(.55);$('mic').onclick=start;$('next').onclick=()=>{k=(k+1)%S.length;open_()};open_();info();
+</script></body></html>
