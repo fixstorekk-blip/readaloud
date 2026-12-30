@@ -13,7 +13,7 @@ main{max-width:720px;margin:0 auto}header{display:flex;justify-content:space-bet
 #bar{height:10px;background:#26375e;border-radius:6px;position:relative;margin:8px 0}#fill{height:100%;width:0;border-radius:6px;background:var(--no);transition:width .3s}#mark{position:absolute;top:-4px;width:3px;height:18px;background:var(--ink)}
 #next{width:100%;margin-top:14px;display:none;border-color:var(--ok);color:var(--ok)}
 #done{display:none;background:var(--card);border-radius:18px;padding:28px 22px;margin:18px 0}#done h2{margin:0 0 14px;font-size:24px}#dl{list-style:none;padding:0;margin:0 0 16px}#dl li{padding:9px 0;border-top:1px solid var(--line)}#dl b{display:inline-block;min-width:62px}#dl .y{color:var(--ok)}#dl .n{color:var(--no)}#db{background:var(--go);border-color:var(--go);color:#1a1a1a}
-#saf{display:none;background:var(--card);border-radius:18px;padding:28px 22px;margin:18px 0}#saf h2{margin:0 0 10px;font-size:24px}#saf p{margin:0 0 18px}#sg{display:block;text-align:center;text-decoration:none;background:var(--go);color:#1a1a1a;font-weight:800;font-size:21px;border-radius:14px;padding:15px 20px}#sg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#saf .row{margin-top:14px}#saf button{font-weight:600;color:var(--sub)}#sm{margin:12px 0 0!important;color:var(--sub);font-size:16px}
+#alt{display:none;justify-content:space-between;align-items:center;gap:12px;margin:0 0 18px;font-size:16px;color:var(--sub)}#ag{color:var(--go);font-weight:700;padding:12px 0;text-underline-offset:4px}#saf{display:none;background:var(--card);border-radius:18px;padding:28px 22px;margin:18px 0}#saf h2{margin:0 0 10px;font-size:24px}#saf p{margin:0 0 18px}#sg{display:block;text-align:center;text-decoration:none;background:var(--go);color:#1a1a1a;font-weight:800;font-size:21px;border-radius:14px;padding:15px 20px}#sg:focus-visible{outline:3px solid var(--ink);outline-offset:2px}#saf .row{margin-top:14px}#saf button{font-weight:600;color:var(--sub)}#sm{margin:12px 0 0!important;color:var(--sub);font-size:16px}
 details{color:var(--sub);font-size:16px}dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0}dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
 @media(prefers-reduced-motion:reduce){#fill{transition:none}}
 </style></head><body><main>
@@ -22,6 +22,7 @@ details{color:var(--sub);font-size:16px}dl{display:grid;grid-template-columns:au
 <div class="row"><button id="say">소리 듣기</button><button id="slow">느리게 듣기</button></div>
 <div class="row"><button id="mic">듣고 따라 읽기</button></div>
 <div id="res" aria-live="polite"></div><button id="next">다음 문장</button></section>
+<p id="alt"><a id="ag">목소리를 못 알아들으면 사파리로 열기</a><span id="ver">판 6</span></p>
 <section id="saf"><h2>사파리에서 읽어요</h2><p id="sp"></p><a id="sg">사파리로 열기</a><div class="row"><button id="sc">주소 복사하기</button><button id="sh">여기서 해 보기</button></div><p id="sm" role="status"></p></section>
 <section id="done"><h2 id="dt"></h2><ul id="dl"></ul><p id="dm" role="status"></p><button id="db"></button></section>
 <details id="chk" open><summary>기기 확인 (시험 중에만 보임)</summary><dl id="info"></dl></details>
@@ -46,13 +47,14 @@ function score(target,heard){ // 화면 낱말마다 맞음·틀림
   const ok=Array(n).fill(false);let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){ok[i]=true;i++;j++}else if(D[i+1][j]>=D[i][j+1])i++;else j++}
   const w=W.map((_,k)=>own.every((o,q)=>o!==k||ok[q])),hit=ok.filter(Boolean).length;return{w,p:Math.round(100*hit/Math.max(n,m>n+1?m-1:n))}}
 // 5판: 아이패드의 크롬 같은 다른 브라우저는 목소리를 알아듣지 못함 → 이 화면만 사파리로 넘김(# 뒤의 오늘 문장까지 그대로)
-const UA=navigator.userAgent,APPLE=/iPad|iPhone/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),OTHER=APPLE&&/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|Whale|NAVER|KAKAOTALK|DuckDuckGo/.test(UA);
-function safari(t){$('sp').textContent=t;$('sg').href=location.href.replace(/^https:/,'x-safari-https:');$('card').style.display='none';$('saf').style.display='block'}
+const UA=navigator.userAgent,APPLE=/iPad|iPhone/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1),OTHER=APPLE&&(/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|Whale|NAVER|KAKAOTALK|DuckDuckGo|GSA\//.test(UA)||!!window.__gCrWeb||!!window.gCrWeb||!!window.__firefox__||!/Safari\//.test(UA));
+function safari(t){$('sp').textContent=t;$('sg').href=location.href.replace(/^https:/,'x-safari-https:');$('card').style.display=$('alt').style.display='none';$('saf').style.display='block'}
+if(APPLE){$('ag').href=location.href.replace(/^https:/,'x-safari-https:');$('alt').style.display='flex'}
 $('sg').onclick=()=>setTimeout(()=>{$('sm').textContent='‘열기’를 물으면 눌러 주세요. 사파리가 안 열리면 주소를 복사해 사파리 주소창에 붙여 넣으세요.'},700);
 $('sc').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('sm').textContent='복사했어요. 사파리를 열고 주소창에 붙여 넣으세요.'}catch(e){$('sm').textContent='복사하지 못했어요. 위 주소창의 주소를 길게 눌러 복사해 주세요.'}};
-$('sh').onclick=()=>{$('saf').style.display='none';$('card').style.display='block'};
+$('sh').onclick=()=>{$('saf').style.display='none';$('card').style.display='block';$('alt').style.display='flex'};
 let k=0,tries=0,rec=null,busy=false,log={},best=0;
-function info(){const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const v=[['판','5'],['목소리 알아듣기',SR?'있음':'없음'],['여는 방법',st?'홈 화면 앱':'브라우저'],['소리 읽어 주기','speechSynthesis' in window?'있음':'없음'],['마지막 상태',log.s||'아직 안 함'],['기기',navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,120)]];
+function info(){const st=matchMedia('(display-mode: standalone)').matches||navigator.standalone;const v=[['판','6'],['목소리 알아듣기',SR?'있음':'없음'],['여는 방법',st?'홈 화면 앱':'브라우저'],['소리 읽어 주기','speechSynthesis' in window?'있음':'없음'],['마지막 상태',log.s||'아직 안 함'],['기기',navigator.userAgent.replace(/^Mozilla\/5\.0 /,'').slice(0,120)]];
   H.forEach((h,i)=>v.push(['기록 '+(i+1),h]));$('info').replaceChildren(...v.flatMap(([a,b])=>{const t=document.createElement('dt'),d=document.createElement('dd');t.textContent=a;d.textContent=b;return[t,d]}))}
 function show(w){const p=$('en');p.replaceChildren(...S[k][0].split(' ').flatMap((x,i)=>{const s=document.createElement('span');s.textContent=x;if(w)s.className=w[i]?'y':'n';return i?[document.createTextNode(' '),s]:[s]}))}
 function open_(){const o=P[k]||[0,0];best=o[0];tries=o[1]>=MAX?0:o[1];show();$('ko').textContent=S[k][1];$('cnt').textContent=(k+1)+' / '+S.length;$('res').replaceChildren();$('next').style.display='none';$('mic').textContent='듣고 따라 읽기'}
@@ -72,7 +74,7 @@ let deaf=0;
 function listen(){const me=++run,t0=Date.now(),r=new SR(),el=()=>((Date.now()-t0)/1000).toFixed(1);rec=r;r.lang='en-US';r.interimResults=true;r.continuous=false;r.maxAlternatives=5;
   let alts=[],last='',err='',on=0,snd=0,over=false,w=0,q=0;const b=$('mic');b.classList.add('on');b.textContent='지금 따라 읽으세요';text('듣고 있어요. 다 읽고 잠깐 기다리면 점수가 나와요.');
   const end=why=>{if(over||me!==run)return;over=true;clearTimeout(w);clearTimeout(q);const h=last;note((h?'알아들음':'못 들음')+' · '+el()+'초 · '+why+(err?' · '+err:'')+(on?'':' · 마이크 안 켜짐')+(snd?'':' · 소리 없음'));log.s=err?'오류 '+err:h?'알아들음':'들린 말 없음';free();info();
-    if(h){deaf=0;judge([h,...alts]);return}if(OTHER&&(err==='service-not-allowed'||why==='답 없음'||why==='끝남')){safari('이 브라우저에서는 목소리를 알아듣지 못했어요. 아래 단추를 누르면 오늘 문장이 사파리에서 열려요.');return}if(ERR[err]&&err!=='no-speech'){text(ERR[err]);return}
+    if(h){deaf=0;judge([h,...alts]);return}if(APPLE&&(OTHER||err==='service-not-allowed')&&(err==='service-not-allowed'||why==='답 없음'||why==='끝남')){safari('이 브라우저에서는 목소리를 알아듣지 못했어요. 아래 단추를 누르면 오늘 문장이 사파리에서 열려요.');return}if(ERR[err]&&err!=='no-speech'){text(ERR[err]);return}
     if(why==='답 없음')deaf++;text(deaf>1?'이 아이패드의 사파리가 소리를 놓치고 있어요. 사파리를 위로 밀어 완전히 닫았다가 다시 열어 주세요.':'목소리를 못 들었어요. 노란 단추를 한 번 더 눌러 주세요. 틀린 것으로 세지 않아요.')};
   r.onaudiostart=()=>{on=1};r.onsoundstart=r.onspeechstart=()=>{snd=1};
   r.onresult=e=>{if(over||me!==run)return;on=snd=1;let t='';alts=[];for(let i=0;i<e.results.length;i++)t+=' '+e.results[i][0].transcript;t=t.trim();if(t)last=t;if(e.results.length===1)for(const a of e.results[0])alts.push(a.transcript);const p=$('msg');if(p)p.textContent=last;
@@ -84,7 +86,7 @@ function judge(L){const T=S[k][0];let b=null,h='';for(const t of L){const r=scor
   $('res').replaceChildren(f('div','pct',b.p+'%'),bar,f('p','msg',pass?'통과했어요. 다음 문장으로 가요.':skip?'잘 노력했어요. 이 문장은 선생님과 다시 읽어 봐요.':tries>=SLOW?'이번에는 느리게 읽어 줄게요. 빨간 낱말을 잘 들어 보세요.':'빨간 낱말을 다시 읽어 봐요. '+GOAL+'%가 넘으면 통과예요.'),f('p','heard','들린 말: '+h));
   if(pass||skip){$('next').style.display='block';$('next').textContent=k<S.length-1?'다음 문장':J?'다 읽었어요. 선생님께 보내기':'처음부터 다시'}}
 $('say').onclick=()=>speak(.85);$('slow').onclick=()=>speak(.55);$('mic').onclick=start;$('next').onclick=()=>{if(J&&k===S.length-1){send();return}k=(k+1)%S.length;open_()};
-async function send(){busy=true;$('card').style.display='none';const D=$('done');D.style.display='block';const L=S.map((_,i)=>P[i]||[0,0,0]),ok=L.filter(x=>x[2]).length;$('dt').textContent=S.length+'문장 가운데 '+ok+'문장 통과';$('dl').replaceChildren(...S.map((x,i)=>{const e=document.createElement('li'),b=document.createElement('b');b.textContent=L[i][0]+'%';b.className=L[i][2]?'y':'n';e.append(b,' '+x[0]);return e}));
+async function send(){busy=true;$('card').style.display=$('alt').style.display='none';const D=$('done');D.style.display='block';const L=S.map((_,i)=>P[i]||[0,0,0]),ok=L.filter(x=>x[2]).length;$('dt').textContent=S.length+'문장 가운데 '+ok+'문장 통과';$('dl').replaceChildren(...S.map((x,i)=>{const e=document.createElement('li'),b=document.createElement('b');b.textContent=L[i][0]+'%';b.className=L[i][2]?'y':'n';e.append(b,' '+x[0]);return e}));
   const m=$('dm'),b=$('db');b.style.display='none';if(!J.k){m.textContent='미리 보기라 점수는 보내지 않아요.';return}m.textContent='뒷심노트에 보내는 중이에요…';for(let t=0;t<3;t++){try{const r=await fetch(J.u,{method:'POST',body:JSON.stringify({a:'rd',p:J.p,k:J.k,r:L.map(x=>x.slice(0,2))})}),j=await r.json();if(j.ok){P.sent=1;keep();m.textContent='뒷심노트에 보냈어요. 이 창을 닫고 뒷심노트로 돌아가세요.';b.textContent='뒷심노트로 돌아가기';b.style.display='inline-block';b.onclick=()=>{window.close();setTimeout(()=>{m.textContent='왼쪽 위의 닫기나 뒤로 단추를 눌러 뒷심노트로 돌아가세요.'},400)};return}if(j.msg){m.textContent=j.msg;return}}catch(e){}await new Promise(r=>setTimeout(r,1500))}
   m.textContent='보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.';b.textContent='다시 보내기';b.style.display='inline-block';b.onclick=send}
 if(J){$('chk').style.display=/[?&]chk/.test(location.search)?'':'none';const f=S.findIndex((_,i)=>!(P[i]&&(P[i][2]||P[i][1]>=MAX)));if(f<0){k=S.length-1;open_();send()}else{k=f;open_();if(OTHER)safari('이 브라우저는 목소리를 잘 알아듣지 못해요. 아래 단추를 누르면 오늘 문장이 사파리에서 열려요. 다시 로그인하지 않아도 돼요.')}}else{open_();if(OTHER)safari('이 브라우저는 목소리를 잘 알아듣지 못해요. 아래 단추를 누르면 사파리에서 열려요.')}info();
